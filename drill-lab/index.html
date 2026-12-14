@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drill &amp; Motor Engineering Lab — 18650 BMS, BLDC Torque &amp; MOSFET Loss Calculator</title>
+<style>
+  :root{
+    --bg:#0b111e;--panel:#111a2d;--panel2:#162238;--border:#243452;
+    --text:#e6edf7;--muted:#8fa4c2;--cyan:#22d3ee;--amber:#f59e0b;
+    --mint:#34d399;--rose:#fb7185;--blue:#60a5fa;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1200px 560px at 12% -10%,#152544 0%,var(--bg) 56%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR",Segoe UI,Roboto,sans-serif;line-height:1.48}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 14px 72px}
+
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:rgba(17,26,45,.92);border:1px solid var(--border);border-radius:16px;backdrop-filter:blur(10px);position:sticky;top:8px;z-index:30}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;letter-spacing:-.2px}
+  .logo-badge{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0891b2,#f59e0b);display:grid;place-items:center;font-size:16px;color:#06101c;font-weight:900;flex-shrink:0}
+  .nav-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:12.2px;font-weight:700;cursor:pointer;transition:.15s;white-space:nowrap}
+  .chip:hover{border-color:var(--cyan);color:#fff;text-decoration:none}
+  .lang-switch{display:inline-flex;background:#090f1b;border:1px solid var(--border);border-radius:10px;padding:2px}
+  .lang-btn{padding:5px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:800;cursor:pointer}
+  .lang-btn.active{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff}
+
+  .hero{margin:16px 0 18px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(34,211,238,.11),rgba(245,158,11,.10) 60%,rgba(17,26,45,.95));border:1px solid rgba(34,211,238,.32);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+  .hero h1{margin:0 0 6px;font-size:21px;font-weight:900;letter-spacing:-.3px}
+  .hero p{margin:0;color:#cbd5e1;font-size:13.2px;max-width:780px}
+  .hero-pills{display:flex;flex-wrap:wrap;gap:6px}
+  .pill-tag{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(11,17,30,.75);border:1px solid var(--border);color:#a5f3fc}
+  .funnel-bar{margin:-6px 0 18px;padding:11px 16px;border-radius:14px;background:rgba(17,26,45,.92);border:1px solid rgba(245,158,11,.36);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  .funnel-label{font-size:12.6px;font-weight:800;color:#fde68a;display:flex;align-items:center;gap:6px}
+  .funnel-links{display:flex;flex-wrap:wrap;gap:7px}
+  .funnel-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:9px;border:1px solid #2b3f63;background:#0d1628;color:#e2e8f0;font-size:12px;font-weight:700;transition:.15s}
+  .funnel-btn:hover{border-color:var(--amber);color:#fff;text-decoration:none}
+  .funnel-btn.primary{background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(245,158,11,.2));border-color:rgba(245,158,11,.55);color:#fef3c7}
+
+  .sec-grid{display:flex;flex-direction:column;gap:18px}
+  .tool-card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px;scroll-margin-top:84px}
+  .tool-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #1d2b44}
+  .tool-title{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+  .tool-sub{font-size:12.4px;color:var(--muted);margin-top:3px}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  .preset-btn{padding:5px 10px;border-radius:8px;border:1px solid #26395a;background:#0d1526;color:#cbd5e1;font-size:11.8px;font-weight:700;cursor:pointer;transition:.15s}
+  .preset-btn:hover,.preset-btn.active{border-color:var(--amber);background:rgba(245,158,11,.14);color:#fde68a}
+
+  .two-col{display:grid;grid-template-columns:minmax(270px,360px) 1fr;gap:16px;align-items:start}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr}}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.form-grid{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11.6px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+  .field input,.field select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:#0a101d;color:#fff;font-size:13.5px;font-weight:700;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--cyan)}
+  .field-full{grid-column:1 / -1}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+  .kpi{background:#0b1220;border:1px solid #1e2e4a;border-radius:12px;padding:10px 12px}
+  .kpi-k{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .kpi-v{font-size:16.5px;font-weight:900;color:#fff}
+  .kpi-v.cyan{color:var(--cyan)}
+  .kpi-v.amber{color:var(--amber)}
+  .kpi-v.mint{color:var(--mint)}
+  .kpi-v.rose{color:var(--rose)}
+  .kpi-s{font-size:11px;color:var(--muted);margin-top:2px}
+
+  .svg-box{margin-top:12px;background:#080d17;border:1px solid #1e2d48;border-radius:13px;padding:10px;overflow-x:auto}
+  .svg-box svg{display:block;width:100%;height:auto;max-height:310px}
+  .svg-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:11.6px;color:var(--muted)}
+
+  .compare-box{margin-top:12px;background:#0b1220;border:1px solid #1e2e4a;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:flex;flex-direction:column;gap:4px}
+  .bar-head{display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1}
+  .bar-bg{height:10px;border-radius:999px;background:#070b14;border:1px solid #1d2b44;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;transition:width .25s ease}
+  .fill-cyan{background:linear-gradient(90deg,#06b6d4,#34d399)}
+  .fill-amber{background:linear-gradient(90deg,#d97706,#fbbf24)}
+  .fill-rose{background:linear-gradient(90deg,#e11d48,#fb7185)}
+
+  .therm-banner{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:13px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+  .therm-ok{background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.45);color:#6ee7b7}
+  .therm-warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.5);color:#fde68a}
+  .therm-crit{background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.55);color:#fecdd3}
+
+  .res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+  .res-card{background:#0b1220;border:1px solid #1f2f4d;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .res-title{font-size:14.2px;font-weight:800;color:#fff}
+  .res-desc{font-size:12px;color:var(--muted)}
+  .code-pre{margin:0;padding:10px 12px;border-radius:10px;background:#070b14;border:1px solid #1a2740;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.45;max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .btn-row{display:flex;flex-wrap:wrap;gap:7px}
+  .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:#e2e8f0;font-size:12.2px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--cyan);color:#fff}
+  .btn-accent{background:linear-gradient(135deg,#0891b2,#0284c7);border-color:#22d3ee;color:#fff}
+  .btn-amber{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.5);color:#fde68a}
+  .btn.done{border-color:var(--mint);background:rgba(52,211,153,.2);color:#6ee7b7}
+
+  .footer{margin-top:26px;padding:14px 16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+  .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;border:1px solid var(--mint);color:#6ee7b7;padding:10px 15px;border-radius:11px;font-size:12.8px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s;z-index:100}
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">⚡</div>
+      <span id="brandTitle">Drill &amp; Motor Engineering Lab</span>
+    </div>
+    <div class="nav-links">
+      <a class="chip" href="#tool-bms" id="navBms">🔋 BMS Pack</a>
+      <a class="chip" href="#tool-motor" id="navMotor">⚙️ Motor &amp; Gear</a>
+      <a class="chip" href="#tool-mosfet" id="navMosfet">🔥 MOSFET Loss</a>
+      <a class="chip" href="#tool-resources" id="navRes">📦 Free Code</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="btnLangEn" type="button">EN</button>
+        <button class="lang-btn" id="btnLangKo" type="button">KO</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1 id="heroH1">18650 Battery Pack, BLDC Motor Torque &amp; MOSFET Thermal Calculator</h1>
+      <p id="heroSub">Free, zero-backend interactive engineering calculators, live SVG BMS wiring diagrams, and open-source Arduino/ESP32 PWM controller code from our 3D hardware teardown videos.</p>
+    </div>
+    <div class="hero-pills">
+      <span class="pill-tag" id="heroPill1">100% Free &amp; Open Source</span>
+      <span class="pill-tag" id="heroPill2">First-Principles Physics</span>
+      <span class="pill-tag" id="heroPill3">Client-Side Only · Zero Tracking</span>
+    </div>
+  </section>
+
+  <section class="funnel-bar" aria-label="3D Teardown Videos">
+    <div class="funnel-label" id="funnelLabel">▶ Watch the 3D Hardware Teardowns Behind These Calculators</div>
+    <div class="funnel-links">
+      <a class="funnel-btn primary" id="funnelVid1" href="https://youtu.be/JK9ivfYfvro" target="_blank" rel="noopener">▶ 12-Cell Drill Charger 3D</a>
+      <a class="funnel-btn" id="funnelVid2" href="https://youtu.be/pMLVpNE7Glo" target="_blank" rel="noopener">▶ EMP Zero-Wire 3D Breakdown</a>
+      <a class="funnel-btn" id="funnelChan" href="https://www.youtube.com/@dreamtspace210" target="_blank" rel="noopener">📺 @dreamtspace210</a>
+      <a class="funnel-btn" id="funnelGh" href="https://github.com/skylar-Youn/skylar-Youn.github.io/tree/master/drill-lab" target="_blank" rel="noopener">💻 GitHub Source</a>
+    </div>
+  </section>
+
+  <main class="sec-grid">
+    <!-- TOOL 1: 18650 BATTERY PACK & BMS DESIGNER -->
+    <section class="tool-card" id="tool-bms">
+      <div class="tool-head">
+        <div>
+          <div class="tool-title" id="t1Title">🔋 1. 18650 Power Drill Battery Pack &amp; BMS Designer</div>
+          <div class="tool-sub" id="t1Sub">Configure Series (S) × Parallel (P) packs with real voltage sag, BMS current rating, AWG wire sizing, and live balance-tap SVG schematic.</div>
+        </div>
+        <div class="presets" id="bmsPresets">
+          <button class="preset-btn" data-bms="3,1,2500,20,18,15" type="button">3S1P (12V)</button>
+          <button class="preset-btn" data-bms="4,1,2500,20,18,20" type="button">4S1P (16.8V)</button>
+          <button class="preset-btn" data-bms="5,1,2500,20,18,20" type="button">5S1P (20V)</button>
+          <button class="preset-btn active" data-bms="5,2,2500,20,18,30" type="button">5S2P (20V Pro)</button>
+          <button class="preset-btn" data-bms="6,2,2500,20,18,30" type="button" id="preset12Cell">6S2P (12-Cell)</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-grid">
+          <div class="field">
+            <label for="bmsS"><span id="lblBmsS">Series (S)</span><span>1–10</span></label>
+            <input id="bmsS" type="number" min="1" max="10" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="bmsP"><span id="lblBmsP">Parallel (P)</span><span>1–4</span></label>
+            <input id="bmsP" type="number" min="1" max="4" step="1" value="2">
+          </div>
+          <div class="field">
+            <label for="bmsCap"><span id="lblBmsCap">Cell Capacity (mAh)</span></label>
+            <input id="bmsCap" type="number" min="500" max="6000" step="100" value="2500">
+          </div>
+          <div class="field">
+            <label for="bmsCdr"><span id="lblBmsCdr">Cell CDR (A)</span></label>
+            <input id="bmsCdr" type="number" min="2" max="50" step="1" value="20">
+          </div>
+          <div class="field">
+            <label for="bmsIr"><span id="lblBmsIr">Cell IR (mΩ)</span></label>
+            <input id="bmsIr" type="number" min="5" max="120" step="1" value="18">
+          </div>
+          <div class="field">
+            <label for="bmsLoad"><span id="lblBmsLoad">Load Current (A)</span></label>
+            <input id="bmsLoad" type="number" min="1" max="150" step="1" value="30">
+          </div>
+        </div>
+
+        <div>
+          <div class="kpi-grid" id="bmsKpis"></div>
+          <div class="svg-box">
+            <div id="bmsSvgWrap"></div>
+            <div class="svg-foot">
+              <span id="bmsSvgCaption">Dynamic S×P series busbar + B1..Bn balance taps + back-to-back CHG/DSG MOSFET cutoff schematic</span>
+              <button class="btn btn-amber" id="btnDlSvgTop" type="button">⬇ Download SVG</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 2: MOTOR TORQUE, RPM & GEAR RATIO -->
+    <section class="tool-card" id="tool-motor">
+      <div class="tool-head">
+        <div>
+          <div class="tool-title" id="t2Title">⚙️ 2. Electric Motor (Brushed vs BLDC) Torque · RPM · Gear Ratio</div>
+          <div class="tool-sub" id="t2Sub">Planetary gear reduction G = 1 + Z_ring / Z_sun — compute chuck RPM, shaft torque (N·m &amp; kgf·cm), heat loss, and Brushed vs BLDC efficiency.</div>
+        </div>
+        <div class="presets" id="motorPresets">
+          <button class="preset-btn active" data-motor="18,1050,36,25,85" type="button" id="presetLowGear">1-Speed Low (36:1)</button>
+          <button class="preset-btn" data-motor="18,1050,12,25,85" type="button" id="presetHighGear">2-Speed High (12:1)</button>
+          <button class="preset-btn" data-motor="20,950,48,32,86" type="button" id="presetHeavyGear">Heavy Torque (48:1)</button>
+          <button class="preset-btn" data-motor="18,1050,1,20,85" type="button" id="presetDirect">Direct Drive (1:1)</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-grid">
+          <div class="field">
+            <label for="motV"><span id="lblMotV">Supply Voltage (V)</span></label>
+            <input id="motV" type="number" min="3" max="100" step="0.5" value="18">
+          </div>
+          <div class="field">
+            <label for="motKv"><span id="lblMotKv">Motor KV (RPM/V)</span></label>
+            <input id="motKv" type="number" min="50" max="5000" step="50" value="1050">
+          </div>
+          <div class="field">
+            <label for="motGear"><span id="lblMotGear">Gear Ratio (G : 1)</span></label>
+            <input id="motGear" type="number" min="1" max="200" step="0.5" value="36">
+          </div>
+          <div class="field">
+            <label for="motI"><span id="lblMotI">Load Current (A)</span></label>
+            <input id="motI" type="number" min="1" max="120" step="1" value="25">
+          </div>
+          <div class="field field-full">
+            <label for="motEff"><span id="lblMotEff">BLDC Efficiency (%)</span><span id="motEffVal">85%</span></label>
+            <input id="motEff" type="range" min="50" max="96" step="1" value="85">
+          </div>
+        </div>
+
+        <div>
+          <div class="kpi-grid" id="motorKpis"></div>
+          <div class="compare-box" id="motorCompare"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 3: MOSFET SWITCHING & CONDUCTION LOSS -->
+    <section class="tool-card" id="tool-mosfet">
+      <div class="tool-head">
+        <div>
+          <div class="tool-title" id="t3Title">🔥 3. MOSFET Switching &amp; Conduction Loss Calculator</div>
+          <div class="tool-sub" id="t3Sub">P_cond = D × I² × R_DS(on), P_sw = 0.5 × V × I × (t_r + t_f) × f_sw, T_j = T_amb + P_total × R_θJA — diagnose drill trigger MOSFET overheating.</div>
+        </div>
+        <div class="presets" id="fetPresets">
+          <button class="preset-btn active" data-fet="20,30,80,1.7,95,20,22,25" type="button">IRLB3034 (1.7mΩ)</button>
+          <button class="preset-btn" data-fet="20,30,80,8.0,140,20,40,25" type="button">IRF3205 (8.0mΩ)</button>
+          <button class="preset-btn" data-fet="20,25,80,17.5,160,20,62,25" type="button">IRFZ44N Bare (62°C/W)</button>
+          <button class="preset-btn" data-fet="20,30,80,5.0,850,40,40,25" type="button" id="presetSlowGate">Slow Gate (850ns)</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-grid">
+          <div class="field">
+            <label for="fetV"><span id="lblFetV">Bus Voltage V (V)</span></label>
+            <input id="fetV" type="number" min="3" max="150" step="1" value="20">
+          </div>
+          <div class="field">
+            <label for="fetI"><span id="lblFetI">Drain Current I (A)</span></label>
+            <input id="fetI" type="number" min="1" max="150" step="1" value="30">
+          </div>
+          <div class="field">
+            <label for="fetDuty"><span id="lblFetDuty">PWM Duty D (%)</span></label>
+            <input id="fetDuty" type="number" min="1" max="100" step="1" value="80">
+          </div>
+          <div class="field">
+            <label for="fetRds"><span id="lblFetRds">R_DS(on) (mΩ)</span></label>
+            <input id="fetRds" type="number" min="0.5" max="200" step="0.1" value="1.7">
+          </div>
+          <div class="field">
+            <label for="fetTrf"><span id="lblFetTrf">t_r + t_f (ns)</span></label>
+            <input id="fetTrf" type="number" min="10" max="5000" step="10" value="95">
+          </div>
+          <div class="field">
+            <label for="fetFsw"><span id="lblFetFsw">PWM Freq f_sw (kHz)</span></label>
+            <input id="fetFsw" type="number" min="1" max="250" step="1" value="20">
+          </div>
+          <div class="field">
+            <label for="fetRth"><span id="lblFetRth">Thermal R_θJA (°C/W)</span></label>
+            <input id="fetRth" type="number" min="2" max="120" step="1" value="22">
+          </div>
+          <div class="field">
+            <label for="fetTamb"><span id="lblFetTamb">Ambient T_amb (°C)</span></label>
+            <input id="fetTamb" type="number" min="-10" max="85" step="1" value="25">
+          </div>
+        </div>
+
+        <div>
+          <div class="kpi-grid" id="fetKpis"></div>
+          <div class="therm-banner therm-ok" id="fetBanner"></div>
+          <div class="compare-box" id="fetSplit"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 4: FREE OPEN-SOURCE RESOURCES & DOWNLOADS -->
+    <section class="tool-card" id="tool-resources">
+      <div class="tool-head">
+        <div>
+          <div class="tool-title" id="t4Title">📦 4. Free Open-Source Engineering Downloads &amp; Video Reference Notes</div>
+          <div class="tool-sub" id="t4Sub">100% free client-side downloads (.ino, .md, .svg) — no login, no paywall, no subscribe-to-unlock gate.</div>
+        </div>
+      </div>
+
+      <div class="res-grid">
+        <article class="res-card">
+          <div class="res-title" id="r1Title">1) drill_pwm_trigger.ino — 20kHz MOSFET PWM + Soft-Start + OCP</div>
+          <div class="res-desc" id="r1Desc">Production-ready Arduino / ESP32 drill speed controller with ADC trigger deadzone, linear soft-start ramp, and shunt over-current shutdown.</div>
+          <pre class="code-pre" id="codeIno"></pre>
+          <div class="btn-row">
+            <button class="btn btn-accent" id="btnCopyIno" type="button">📋 Copy Code</button>
+            <button class="btn" id="btnDlIno" type="button">⬇ Download .ino</button>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <div class="res-title" id="r2Title">2) 12cell_charger_and_5s_bms_notes.md — Safety &amp; Wiring Checklist</div>
+          <div class="res-desc" id="r2Desc">Concise 12-Cell Charger &amp; 5S BMS wiring guide plus 18650 thermal runaway prevention rules.</div>
+          <pre class="code-pre" id="codeNotes"></pre>
+          <div class="btn-row">
+            <button class="btn btn-accent" id="btnCopyNotes" type="button">📋 Copy Notes</button>
+            <button class="btn" id="btnDlNotes" type="button">⬇ Download .md</button>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <div class="res-title" id="r3Title">3) Live Battery Pack SVG Schematic Export</div>
+          <div class="res-desc" id="r3Desc">Exports the exact S×P wiring diagram generated in Tool 1 (balance taps, busbars, dual CHG/DSG MOSFETs, shunt) as a crisp vector .svg file.</div>
+          <div class="btn-row">
+            <button class="btn btn-amber" id="btnDlSvgRes" type="button">⬇ Download Current Pack .svg</button>
+          </div>
+          <hr style="border:0;border-top:1px solid #1d2b44;width:100%;margin:4px 0">
+          <div class="res-title" id="r4Title">4) Video Description &amp; Pinned Comment Resource Block</div>
+          <div class="res-desc" id="r4Desc">YPP-compliant free resource text block linking our 3D hardware breakdowns.</div>
+          <pre class="code-pre" id="codeSnippet"></pre>
+          <div class="btn-row">
+            <button class="btn btn-accent" id="btnCopySnippet" type="button">📋 Copy Snippet</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="footLeft">Drill &amp; Motor Engineering Lab · Open-Source Educational Tool (MIT License) · Always verify cell specs &amp; wear eye protection when testing Li-ion packs.</span>
+    <span id="footRight">
+      <a href="https://youtu.be/JK9ivfYfvro" target="_blank" rel="noopener" id="footVid1">▶ 12-Cell Charger 3D</a> ·
+      <a href="https://youtu.be/pMLVpNE7Glo" target="_blank" rel="noopener" id="footVid2">▶ EMP 3D Breakdown</a>
+    </span>
+  </footer>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const ARDUINO_INO = `/*
+ * drill_pwm_trigger.ino — 20 kHz MOSFET PWM Drill Speed Controller
+ * Features: Trigger ADC deadzone, Soft-Start Ramp, Shunt Over-Current Cutoff (OCP)
+ * Hardware: Arduino Uno/Nano (Timer1 20kHz on D9) or ESP32 (LEDC 20kHz)
+ * Driver: Use a dedicated low-side gate driver (TC4427 / IR4427) + Logic/Power N-MOSFET (IRLB3034)
+ *         + Schottky freewheeling diode (MBR20100CT) across motor terminals!
+ */
+#include <Arduino.h>
+
+const int PIN_TRIGGER_ADC = A0;   // Hall / Potentiometer trigger (0..1023)
+const int PIN_SHUNT_ADC   = A1;   // Amplified shunt current sense (e.g. 50 mV/A -> 100A = 5V)
+const int PIN_PWM_OUT     = 9;    // Timer1 OC1A 20 kHz PWM output
+
+const int   ADC_DEADZONE      = 45;     // Prevent creep when trigger released
+const int   PWM_TOP           = 800;    // 16 MHz / 800 = 20.0 kHz (inaudible, low switching loss)
+const int   SOFT_START_STEP   = 12;     // Max PWM increment per 10 ms tick (~0.65s full ramp)
+const float OCP_LIMIT_AMPS    = 45.0f;  // Hard current cutoff threshold (A)
+const float SHUNT_V_PER_AMP   = 0.050f; // 50 mV/A after op-amp / ACS712-30A (66 mV/A)
+
+int   currentPwm = 0;
+bool  ocpLatched = false;
+
+void setupTimer1_20kHz() {
+  pinMode(PIN_PWM_OUT, OUTPUT);
+  TCCR1A = _BV(COM1A1) | _BV(WGM11);              // Fast PWM, non-inverting on OC1A (D9)
+  TCCR1B = _BV(WGM13)  | _BV(WGM12) | _BV(CS10);  // Prescaler = 1
+  ICR1   = PWM_TOP;                               // 16 MHz / 800 = 20 kHz
+  OCR1A  = 0;
+}
+
+float readMotorAmps() {
+  int raw = analogRead(PIN_SHUNT_ADC);
+  float volts = (raw / 1023.0f) * 5.0f;
+  return volts / SHUNT_V_PER_AMP;
+}
+
+void setup() {
+  setupTimer1_20kHz();
+  Serial.begin(115200);
+}
+
+void loop() {
+  int trig = analogRead(PIN_TRIGGER_ADC);
+  float amps = readMotorAmps();
+
+  // Trigger release clears latched OCP safely
+  if (trig < ADC_DEADZONE) {
+    ocpLatched = false;
+    currentPwm = 0;
+    OCR1A = 0;
+    delay(10);
+    return;
+  }
+
+  // Hardware protection: immediate cutoff on stall / over-current
+  if (amps >= OCP_LIMIT_AMPS) {
+    ocpLatched = true;
+    currentPwm = 0;
+    OCR1A = 0;
+    Serial.print("OCP_TRIP A=");
+    Serial.println(amps, 1);
+    delay(20);
+    return;
+  }
+
+  if (ocpLatched) {
+    OCR1A = 0;
+    delay(10);
+    return;
+  }
+
+  int targetPwm = map(trig, ADC_DEADZONE, 1023, 0, PWM_TOP);
+  targetPwm = constrain(targetPwm, 0, PWM_TOP);
+
+  if (targetPwm > currentPwm + SOFT_START_STEP) {
+    currentPwm += SOFT_START_STEP;
+  } else {
+    currentPwm = targetPwm;
+  }
+
+  OCR1A = currentPwm;
+  delay(10);
+}
+`;
+
+const NOTES_EN = `# 12-Cell Charger & 5S BMS Wiring + 18650 Thermal Runaway Safety Checklist
+
+## 1. Golden Rules Before Spot-Welding Any Pack
+1. **Cell Matching**: All cells MUST be identical model/batch, within **±0.02 V** open-circuit voltage and **±2 mΩ** internal resistance (IR).
+2. **Parallel First, Series Second**: Weld parallel groups (e.g. 2P) first, then connect series busbars (B- -> B1 -> B2 -> B3 -> B4 -> B+).
+3. **Balance Wiring Sequence**: Solder B-, B1..Bn, B+ to the pack with the BMS connector **UNPLUGGED**. Verify voltages sequentially with a multimeter (` + '`B- to B1 = 3.7V, B- to B2 = 7.4V ...`' + `) BEFORE plugging into the BMS!
+
+## 2. Why Back-to-Back MOSFETs (CHG-FET + DSG-FET) Are Required
+- Every N-channel MOSFET contains an intrinsic **body diode** that conducts in one direction even when the gate is OFF.
+- Placing two N-MOSFETs in **back-to-back series** lets the BMS independently block **discharge** (low-voltage / short-circuit cutoff) OR **charge** (over-voltage / over-temp cutoff).
+
+## 3. 18650 Thermal Runaway Prevention (Why 80°C Is the Point of No Return)
+- **< 0°C Charging**: Never fast-charge below 0°C — lithium metal dendrites plate onto the graphite anode and puncture the 20 µm polymer separator.
+- **> 80°C SEI Breakdown**: Always mount the BMS **NTC thermistor** directly on the center cell wall (never floating in air).
+- **Zero-Fuse Suicide**: Never bypass a tripped thermal fuse or dead cell in a 5S/6S pack — 1 weak cell drops below 2.5V under load while healthy cells overcharge above 4.25V.
+`;
+
+const NOTES_KO = `# 12셀 충전기 & 5S BMS 배선 + 18650 열폭주 안전 체크리스트
+
+## 1. 배터리팩 스폿 용접 전 3대 절대 규칙
+1. **셀 매칭 필수**: 동일 제조사·동일 배치 셀만 사용하며, 무부하 전압 편차 **±0.02 V 이내**, 내부저항(IR) 편차 **±2 mΩ 이내**로 맞춥니다.
+2. **병렬 먼저, 직렬 나중**: 2P/3P 병렬 그룹을 먼저 묶은 뒤 직렬 버스바(B- -> B1 -> B2 -> B3 -> B4 -> B+)를 연결합니다.
+3. **밸런스 탭 배선 순서**: BMS 커넥터를 **분리한 상태**에서 B-, B1..Bn, B+ 배선을 납땜한 뒤, 멀티미터로 순차 전압(3.7V -> 7.4V -> 11.1V...)을 검증한 다음 커넥터를 체결합니다.
+
+## 2. 왜 백투백(Back-to-Back) 듀얼 N-MOSFET(CHG-FET + DSG-FET)이 필수인가
+- 모든 N-채널 MOSFET 내부에는 게이트가 꺼져 있어도 역방향으로 도통하는 **기생 바디 다이오드**가 존재합니다.
+- 두 MOSFET을 서로 마주 보게 직렬 배치해야 **방전 차단(과방전·단락)** 과 **충전 차단(과충전·과온)** 을 각각 완벽히 독립 제어할 수 있습니다.
+
+## 3. 18650 열폭주 예방 (왜 80°C가 임계점인가)
+- **영하(0°C 이하) 충전 금지**: 흑연 음극 표면에 금속 리튬 덴드라이트가 석출되어 20µm 분리막을 뚫고 내부 단락을 일으킵니다.
+- **NTC 온도센서 밀착**: BMS 온도센서(NTC)는 반드시 팩 중앙 셀 외벽에 밀착 부착해야 80°C SEI 피막 붕괴 전에 차단됩니다.
+- **불량 셀 우회 금지**: 5S/6S 팩에서 1개 셀만 수명이 다해도 방전 시 과방전·충전 시 나머지 셀 과충전으로 이어지므로 전체 그룹 점검이 필수입니다.
+`;
+
+const SNIPPET_EN = `Free Engineering Lab (18650 BMS Pack Designer + BLDC Motor Torque + MOSFET Loss Calculator + Open-Source 20kHz PWM Arduino Code):
+-> https://skylar-youn.github.io/drill-lab/?lang=en
+GitHub Open-Source Repo (.ino + BMS Safety Notes):
+-> https://github.com/skylar-Youn/skylar-Youn.github.io/tree/master/drill-lab
+
+Watch the 3D Hardware Breakdowns:
+- 12-Cell Drill Charger 3D Circuit Breakdown: https://youtu.be/JK9ivfYfvro
+- Why an EMP Kills a Monitor With Zero Wires (3D): https://youtu.be/pMLVpNE7Glo
+
+100% free & open source for everyone — no login or signup required.`;
+
+const SNIPPET_KO = `무료 공학 계산기 & 오픈소스 랩 (18650 BMS 팩 설계 + BLDC 모터 토크 + MOSFET 발열 계산기 + 20kHz PWM 아두이노 코드):
+-> https://skylar-youn.github.io/drill-lab/?lang=ko
+GitHub 오픈소스 저장소 (.ino 코드 + BMS 안전 가이드):
+-> https://github.com/skylar-Youn/skylar-Youn.github.io/tree/master/drill-lab
+
+관련 3D 회로 해부 영상 바로 보기:
+- 12셀 전동드릴 충전기 3D 회로 완전 해부: https://youtu.be/_ycwrhidsVc
+- EMP가 선 없이 모니터를 파괴하는 3D 원리: https://youtu.be/YZRvtV5CkrA
+
+누구나 로그인·구독 조건 없이 100% 무료로 다운로드하고 사용할 수 있습니다.`;
+
+const I18N = {
+  en: {
+    docTitle: 'Drill & Motor Engineering Lab — 18650 BMS, BLDC Torque & MOSFET Loss Calculator',
+    brandTitle: 'Drill & Motor Engineering Lab',
+    navBms: '🔋 BMS Pack',
+    navMotor: '⚙️ Motor & Gear',
+    navMosfet: '🔥 MOSFET Loss',
+    navRes: '📦 Free Code',
+    heroH1: '18650 Battery Pack, BLDC Motor Torque & MOSFET Thermal Calculator',
+    heroSub: 'Free, zero-backend interactive engineering calculators, dynamic SVG BMS wiring diagrams, and open-source Arduino/ESP32 PWM controller code from our 3D hardware teardowns.',
+    heroPill1: '100% Free & Open Source',
+    heroPill2: 'First-Principles Physics',
+    heroPill3: 'Client-Side Only · Zero Tracking',
+    funnelLabel: '▶ Watch the 3D Hardware Teardowns Behind These Calculators',
+    funnelVid1: '▶ 12-Cell Drill Charger 3D',
+    funnelVid2: '▶ EMP Zero-Wire 3D Breakdown',
+    funnelChan: '📺 @dreamtspace210',
+    funnelChanUrl: 'https://www.youtube.com/@dreamtspace210',
+    funnelGh: '💻 GitHub Source',
+    t1Title: '🔋 1. 18650 Power Drill Battery Pack & BMS Designer',
+    t1Sub: 'Configure Series (S) x Parallel (P) packs with real voltage sag, BMS current rating, AWG wire sizing, and live balance-tap SVG schematic.',
+    preset12Cell: '6S2P (12-Cell)',
+    lblBmsS: 'Series (S)',
+    lblBmsP: 'Parallel (P)',
+    lblBmsCap: 'Cell Capacity (mAh)',
+    lblBmsCdr: 'Cell CDR (A)',
+    lblBmsIr: 'Cell IR (mΩ)',
+    lblBmsLoad: 'Load Current (A)',
+    bmsSvgCaption: 'Dynamic S x P series busbars + B1..Bn balance taps + back-to-back CHG/DSG MOSFET cutoff schematic',
+    btnDlSvgTop: '⬇ Download SVG',
+    t2Title: '⚙️ 2. Electric Motor (Brushed vs BLDC) Torque · RPM · Gear Ratio',
+    t2Sub: 'Planetary gear reduction G = 1 + Z_ring / Z_sun — compute chuck RPM, shaft torque (N·m & kgf·cm), heat loss, and Brushed vs BLDC efficiency.',
+    presetLowGear: '1-Speed Low (36:1)',
+    presetHighGear: '2-Speed High (12:1)',
+    presetHeavyGear: 'Heavy Torque (48:1)',
+    presetDirect: 'Direct Drive (1:1)',
+    lblMotV: 'Supply Voltage (V)',
+    lblMotKv: 'Motor KV (RPM/V)',
+    lblMotGear: 'Gear Ratio (G : 1)',
+    lblMotI: 'Load Current (A)',
+    lblMotEff: 'BLDC Efficiency (%)',
+    t3Title: '🔥 3. MOSFET Switching & Conduction Loss Calculator',
+    t3Sub: 'P_cond = D x I² x R_DS(on), P_sw = 0.5 x V x I x (t_r + t_f) x f_sw, T_j = T_amb + P_total x R_θJA — diagnose drill trigger MOSFET overheating.',
+    presetSlowGate: 'Slow Gate (850ns)',
+    lblFetV: 'Bus Voltage V (V)',
+    lblFetI: 'Drain Current I (A)',
+    lblFetDuty: 'PWM Duty D (%)',
+    lblFetRds: 'R_DS(on) (mΩ)',
+    lblFetTrf: 't_r + t_f (ns)',
+    lblFetFsw: 'PWM Freq f_sw (kHz)',
+    lblFetRth: 'Thermal R_θJA (°C/W)',
+    lblFetTamb: 'Ambient T_amb (°C)',
+    t4Title: '📦 4. Free Open-Source Engineering Downloads & Video Reference Notes',
+    t4Sub: '100% free client-side downloads (.ino, .md, .svg) — no login, no paywall, no subscribe-to-unlock gate.',
+    r1Title: '1) drill_pwm_trigger.ino — 20kHz MOSFET PWM + Soft-Start + OCP',
+    r1Desc: 'Production-ready Arduino / ESP32 drill speed controller with ADC trigger deadzone, linear soft-start ramp, and shunt over-current shutdown.',
+    r2Title: '2) 12cell_charger_and_5s_bms_notes.md — Safety & Wiring Checklist',
+    r2Desc: 'Concise 12-Cell Charger & 5S BMS wiring guide plus 18650 thermal runaway prevention rules.',
+    r3Title: '3) Live Battery Pack SVG Schematic Export',
+    r3Desc: 'Exports the exact S x P wiring diagram generated in Tool 1 (balance taps, busbars, dual CHG/DSG MOSFETs, shunt) as a crisp vector .svg file.',
+    r4Title: '4) Video Description & Pinned Comment Resource Block',
+    r4Desc: 'YPP-compliant free resource text block linking our 3D hardware breakdowns (@dreamtspace210).',
+    btnCopyIno: '📋 Copy Code',
+    btnDlIno: '⬇ Download .ino',
+    btnCopyNotes: '📋 Copy Notes',
+    btnDlNotes: '⬇ Download .md',
+    btnDlSvgRes: '⬇ Download Current Pack .svg',
+    btnCopySnippet: '📋 Copy Snippet',
+    footLeft: 'Drill & Motor Engineering Lab · Open-Source Educational Tool (MIT License) · Always verify cell specs & wear eye protection when testing Li-ion packs.',
+    footVid1: '▶ 12-Cell Charger 3D',
+    footVid2: '▶ EMP 3D Breakdown',
+    footVid1Url: 'https://youtu.be/JK9ivfYfvro',
+    footVid2Url: 'https://youtu.be/pMLVpNE7Glo',
+    copied: '✓ Copied',
+    toastCopy: '✓ Copied to clipboard!',
+    toastDl: '⬇ Download started: ',
+    kNominal: 'Nominal / Full / Cutoff',
+    kEnergy: 'Pack Capacity & Energy',
+    kCdr: 'Max Continuous & Peak',
+    kBmsRec: 'Recommended BMS & Wire',
+    kSag: 'Voltage Sag @ Load',
+    kPackHeat: 'Internal Pack Heat',
+    kCells: 'cells',
+    kAwg: 'AWG copper',
+    kLoaded: 'Loaded',
+    kChuckRpm: 'Output Chuck RPM',
+    kTorqueNm: 'Shaft Torque (N·m)',
+    kTorqueKg: 'Shaft Torque (kgf·cm)',
+    kOutPower: 'Mechanical Output',
+    kMotHeat: 'Motor Heat Loss',
+    kNoLoad: 'No-load motor',
+    kElecIn: 'Electrical input',
+    cmpBldc: 'BLDC (Brushless · 3-Phase MOSFET)',
+    cmpBrushed: 'Brushed DC (Carbon Brush Arc Loss ~68%)',
+    cmpTorqueGain: 'BLDC delivers',
+    cmpLessHeat: 'less wasted heat than brushed at the same input power.',
+    kPcond: 'Conduction Loss (P_cond)',
+    kPsw: 'Switching Loss (P_sw)',
+    kPtot: 'Total Dissipation (P_total)',
+    kTj: 'Est. Junction Temp (T_j)',
+    k100On: '100%-ON',
+    thermOk: 'SAFE THERMAL ZONE — Junction temperature well below 85°C limit.',
+    thermWarn: 'THERMAL WARNING — Add aluminum heatsink or stronger gate driver (< 125°C).',
+    thermCrit: 'CRITICAL OVERHEAT RISK — T_j >= 125°C! MOSFET will fail thermally without lower R_DS(on), faster gate drive, or parallel FETs.',
+    splitCond: 'Conduction Share',
+    splitSw: 'Switching Share',
+    svgPackTitle: '18650 Pack Wiring & BMS Cutout Schematic',
+    svgBmsIc: 'BMS IC',
+    svgChg: 'CHG-FET',
+    svgDsg: 'DSG-FET',
+    svgShunt: '2mΩ Shunt',
+    svgNtc: 'NTC 80°C'
+  },
+  ko: {
+    docTitle: '전동드릴 & 전동기 공학 랩 — 18650 BMS · BLDC 토크 · MOSFET 발열 계산기',
+    brandTitle: '전동드릴 & 전동기 공학 랩',
+    navBms: '🔋 BMS 배터리팩',
+    navMotor: '⚙️ 모터·기어',
+    navMosfet: '🔥 MOSFET 발열',
+    navRes: '📦 무료 코드',
+    heroH1: '18650 배터리팩 · BLDC 모터 토크 · MOSFET 발열 공학 계산기',
+    heroSub: '3D 전자공학 해부 영상과 연동되는 100% 무료 인터랙티브 공학 계산기, 실시간 SVG BMS 배선도, 오픈소스 아두이노/ESP32 PWM 제어 소스코드입니다.',
+    heroPill1: '100% 무료 오픈소스',
+    heroPill2: '제1원칙 물리 공식',
+    heroPill3: '서버 없음 · 개인정보 수집 0%',
+    funnelLabel: '▶ 이 계산기의 원리를 다룬 3D 하드웨어 해부 영상 바로 보기',
+    funnelVid1: '▶ 12셀 충전기 3D 회로 해부',
+    funnelVid2: '▶ EMP 3D 원리 해부',
+    funnelChan: '📺 @espace.channel2666',
+    funnelChanUrl: 'https://www.youtube.com/@espace.channel2666',
+    funnelGh: '💻 GitHub 소스코드',
+    t1Title: '🔋 1. 18650 전동드릴 배터리팩 & BMS 설계 계산기',
+    t1Sub: '직렬(S) × 병렬(P) 구성에 따른 정격/완충/차단 전압, 부하 전압강하, 권장 BMS 정격, 전선 굵기(AWG)와 실시간 밸런스 탭 SVG 배선도를 계산합니다.',
+    preset12Cell: '6S2P (12셀)',
+    lblBmsS: '직렬 셀 수 (S)',
+    lblBmsP: '병렬 셀 수 (P)',
+    lblBmsCap: '단일 셀 용량 (mAh)',
+    lblBmsCdr: '셀 연속방전 CDR (A)',
+    lblBmsIr: '셀 내부저항 IR (mΩ)',
+    lblBmsLoad: '부하 전류 (A)',
+    bmsSvgCaption: '실시간 S×P 직렬 버스바 + B1..Bn 밸런스 탭 + 백투백 CHG/DSG MOSFET 차단 회로도',
+    btnDlSvgTop: '⬇ SVG 배선도 다운로드',
+    t2Title: '⚙️ 2. 전동기 (브러시드 vs BLDC) 토크 · RPM · 유성기어 계산기',
+    t2Sub: '유성기어 감속비 G = 1 + Z_ring / Z_sun 기준으로 척 출력 RPM, 축 토크(N·m 및 kgf·cm), 발열 손실, 브러시드 vs BLDC 효율을 비교합니다.',
+    presetLowGear: '1단 저속 (36:1)',
+    presetHighGear: '2단 고속 (12:1)',
+    presetHeavyGear: '초고토크 (48:1)',
+    presetDirect: '직결 (1:1)',
+    lblMotV: '공급 전압 (V)',
+    lblMotKv: '모터 KV (RPM/V)',
+    lblMotGear: '유성기어 감속비 (G:1)',
+    lblMotI: '부하 전류 (A)',
+    lblMotEff: 'BLDC 효율 (%)',
+    t3Title: '🔥 3. MOSFET 스위칭 & 도통 손실 · 발열 계산기',
+    t3Sub: 'P_cond = D × I² × R_DS(on), P_sw = 0.5 × V × I × (t_r + t_f) × f_sw, T_j = T_amb + P_total × R_θJA — 드릴 트리거 MOSFET 과열 원인을 진단합니다.',
+    presetSlowGate: '느린 게이트 (850ns)',
+    lblFetV: '버스 전압 V (V)',
+    lblFetI: '드레인 전류 I (A)',
+    lblFetDuty: 'PWM 듀티비 D (%)',
+    lblFetRds: '온저항 R_DS(on) (mΩ)',
+    lblFetTrf: '스위칭 t_r + t_f (ns)',
+    lblFetFsw: 'PWM 주파수 f_sw (kHz)',
+    lblFetRth: '열저항 R_θJA (°C/W)',
+    lblFetTamb: '주변 온도 T_amb (°C)',
+    t4Title: '📦 4. 무료 오픈소스 엔지니어링 다운로드 & 영상 참고 노트',
+    t4Sub: '로그인·구독 조건 없이 브라우저에서 즉시 복사 및 파일(.ino, .md, .svg) 다운로드가 가능합니다.',
+    r1Title: '1) drill_pwm_trigger.ino — 20kHz MOSFET PWM + 소프트스타트 + 과전류 차단',
+    r1Desc: '트리거 데드존, 선형 소프트스타트 램프, 션트 과전류 차단(OCP)이 포함된 실전 아두이노/ESP32 드릴 속도 제어 코드입니다.',
+    r2Title: '2) 12cell_charger_and_5s_bms_notes.md — 배선 & 안전 체크리스트',
+    r2Desc: '12셀 충전기·5S BMS 배선 순서 및 18650 열폭주 예방 핵심 수칙 정리 문서입니다.',
+    r3Title: '3) 실시간 배터리팩 SVG 배선도 내보내기',
+    r3Desc: '1번 계산기에서 구성한 현재 S×P 배선도(밸런스 탭·버스바·듀얼 CHG/DSG MOSFET·션트)를 벡터 .svg 파일로 저장합니다.',
+    r4Title: '4) 유튜브 설명란 & 고정댓글 무료 자료 안내 문구',
+    r4Desc: 'YPP 정책을 100% 준수하는 무료 자료 공유 문구(@espace.channel2666)입니다.',
+    btnCopyIno: '📋 코드 복사',
+    btnDlIno: '⬇ .ino 다운로드',
+    btnCopyNotes: '📋 노트 복사',
+    btnDlNotes: '⬇ .md 다운로드',
+    btnDlSvgRes: '⬇ 현재 팩 .svg 다운로드',
+    btnCopySnippet: '📋 문구 복사',
+    footLeft: '전동드릴 & 전동기 공학 랩 · 오픈소스 교육용 도구 (MIT 라이선스) · 리튬이온 배터리팩 실험 시 반드시 셀 스펙 확인 및 보안경 착용을 권장합니다.',
+    footVid1: '▶ 12셀 충전기 3D 해부',
+    footVid2: '▶ EMP 3D 원리 해부',
+    footVid1Url: 'https://youtu.be/_ycwrhidsVc',
+    footVid2Url: 'https://youtu.be/YZRvtV5CkrA',
+    copied: '✓ 복사됨',
+    toastCopy: '✓ 클립보드에 복사되었습니다!',
+    toastDl: '⬇ 다운로드 시작: ',
+    kNominal: '정격 / 완충 / 차단 전압',
+    kEnergy: '팩 용량 및 에너지',
+    kCdr: '최대 연속전류 & 피크출력',
+    kBmsRec: '권장 BMS & 전선 굵기',
+    kSag: '부하 시 전압 강하 (Sag)',
+    kPackHeat: '배터리 내부 발열',
+    kCells: '셀',
+    kAwg: 'AWG 구리선',
+    kLoaded: '부하 전압',
+    kChuckRpm: '척 출력 회전수 (RPM)',
+    kTorqueNm: '출력 축 토크 (N·m)',
+    kTorqueKg: '출력 축 토크 (kgf·cm)',
+    kOutPower: '기계 출력 (W)',
+    kMotHeat: '모터 발열 손실 (W)',
+    kNoLoad: '무부하 모터',
+    kElecIn: '전기 입력',
+    cmpBldc: 'BLDC (브러시리스 · 3상 MOSFET 정류)',
+    cmpBrushed: '브러시드 DC (카본 브러시 아크 손실 ~68%)',
+    cmpTorqueGain: '동일 입력 전력에서 BLDC는 브러시드 대비 발열을',
+    cmpLessHeat: '줄여줍니다.',
+    kPcond: '도통 손실 (P_cond)',
+    kPsw: '스위칭 손실 (P_sw)',
+    kPtot: '총 발열 손실 (P_total)',
+    kTj: '추정 접합 온도 (T_j)',
+    k100On: '100% ON 기준',
+    thermOk: '안전 온도 구간 — 접합 온도 85°C 미만으로 안정적입니다.',
+    thermWarn: '발열 주의 구간 — 알루미늄 방열판 또는 고속 게이트 드라이버 추가를 권장합니다 (< 125°C).',
+    thermCrit: '열파괴 위험 구간 — T_j >= 125°C! 저저항 MOSFET 교체, 게이트 고속화 또는 병렬 구성이 필수입니다.',
+    splitCond: '도통 손실 비중',
+    splitSw: '스위칭 손실 비중',
+    svgPackTitle: '18650 배터리팩 배선 & BMS 차단 회로도',
+    svgBmsIc: 'BMS 제어 IC',
+    svgChg: '충전 FET',
+    svgDsg: '방전 FET',
+    svgShunt: '2mΩ 션트',
+    svgNtc: 'NTC 80°C'
+  }
+};
+
+let lang = 'en';
+let currentSvgMarkup = '';
+let toastTimer = null;
+
+function t(key) {
+  return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+async function copyText(txt, btn) {
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+  if (btn) {
+    const old = btn.textContent;
+    btn.classList.add('done');
+    btn.textContent = t('copied');
+    setTimeout(() => { btn.classList.remove('done'); btn.textContent = old; }, 1400);
+  }
+  showToast(t('toastCopy'));
+}
+
+function downloadBlob(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('toastDl') + filename);
+}
+
+function clamp(v, lo, hi, fb) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fb;
+  return Math.max(lo, Math.min(hi, n));
+}
+
+function recommendBmsRating(iMax) {
+  const target = iMax * 1.25;
+  const std = [15, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200];
+  return std.find(x => x >= target) || Math.ceil(target / 10) * 10;
+}
+
+function recommendAwg(iMax) {
+  if (iMax <= 12) return 18;
+  if (iMax <= 20) return 16;
+  if (iMax <= 32) return 14;
+  if (iMax <= 45) return 12;
+  if (iMax <= 70) return 10;
+  return 8;
+}
+
+function buildBmsSvg(S, P, vNom, vMax, bmsRating) {
+  const cellW = Math.min(72, Math.max(46, Math.floor(540 / Math.max(S, 3))));
+  const gap = 12;
+  const startX = 48;
+  const totalPackW = S * (cellW + gap) - gap;
+  const svgW = Math.max(760, startX + totalPackW + 250);
+  const svgH = 290;
+  const cellY = 58;
+  const cellH = 92;
+
+  let cellsSvg = '';
+  let tapsSvg = '';
+  const bmsX = startX + totalPackW + 46;
+  const bmsY = 48;
+  const bmsW = 166;
+  const bmsH = 114;
+
+  // B- tap on left of Cell 1 -> Shunt -> DSG-FET -> CHG-FET -> P-
+  const bMinusX = startX - 20;
+  const fetY = 232;
+  tapsSvg += `<line x1="${startX}" y1="${cellY + cellH - 16}" x2="${bMinusX}" y2="${cellY + cellH - 16}" stroke="#60a5fa" stroke-width="2.2"/>`;
+  tapsSvg += `<line x1="${bMinusX}" y1="${cellY + cellH - 16}" x2="${bMinusX}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>`;
+  tapsSvg += `<line x1="${bMinusX}" y1="${fetY + 2}" x2="${bmsX - 78}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>`;
+  tapsSvg += `<line x1="${bmsX + 26}" y1="${fetY - 18}" x2="${bmsX + 26}" y2="${bmsY + bmsH}" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="3,2"/>`;
+  tapsSvg += `<text x="${bMinusX - 18}" y="${fetY - 4}" fill="#93c5fd" font-size="11" font-weight="800">B-</text>`;
+
+  for (let i = 0; i < S; i++) {
+    const x = startX + i * (cellW + gap);
+    cellsSvg += `
+      <rect x="${x}" y="${cellY}" width="${cellW}" height="${cellH}" rx="8" fill="#132542" stroke="#22d3ee" stroke-width="1.8"/>
+      <rect x="${x + cellW / 2 - 9}" y="${cellY - 7}" width="18" height="7" rx="2" fill="#cbd5e1"/>
+      <text x="${x + cellW / 2}" y="${cellY + 26}" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="800">S${i + 1}</text>
+      <text x="${x + cellW / 2}" y="${cellY + 46}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">${P}P</text>
+      <text x="${x + cellW / 2}" y="${cellY + 66}" text-anchor="middle" fill="#8fa4c2" font-size="10">3.6V</text>
+      <text x="${x + cellW / 2}" y="${cellY + 82}" text-anchor="middle" fill="#fbbf24" font-size="9.5">+</text>
+    `;
+    if (i < S - 1) {
+      const midX = x + cellW + gap / 2;
+      const busY = (i % 2 === 0) ? (cellY + 14) : (cellY + cellH - 14);
+      cellsSvg += `<line x1="${x + cellW}" y1="${busY}" x2="${x + cellW + gap}" y2="${busY}" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>`;
+      // Balance tap B1..B(S-1)
+      const tapY = 172 + (i % 3) * 11;
+      tapsSvg += `<circle cx="${midX}" cy="${busY}" r="3.2" fill="#34d399"/>`;
+      tapsSvg += `<line x1="${midX}" y1="${busY}" x2="${midX}" y2="${tapY}" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/>`;
+      tapsSvg += `<line x1="${midX}" y1="${tapY}" x2="${bmsX}" y2="${tapY}" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/>`;
+      tapsSvg += `<text x="${midX + 3}" y="${tapY - 2}" fill="#6ee7b7" font-size="9.5" font-weight="700">B${i + 1}</text>`;
+    }
+  }
+
+  // B+ line from last cell to P+ and BMS
+  const lastRight = startX + totalPackW;
+  tapsSvg += `<line x1="${lastRight}" y1="${cellY + 14}" x2="${bmsX + bmsW + 24}" y2="${cellY + 14}" stroke="#fb7185" stroke-width="2.6"/>`;
+  tapsSvg += `<line x1="${bmsX + 14}" y1="${cellY + 14}" x2="${bmsX + 14}" y2="${bmsY}" stroke="#fb7185" stroke-width="2"/>`;
+  tapsSvg += `<circle cx="${bmsX + bmsW + 24}" cy="${cellY + 14}" r="4.5" fill="#fb7185"/>`;
+  tapsSvg += `<text x="${bmsX + bmsW + 8}" y="${cellY + 4}" fill="#fda4af" font-size="11.5" font-weight="800">P+ (${vMax.toFixed(1)}V)</text>`;
+
+  // BMS block + back-to-back CHG/DSG MOSFET + 2mΩ shunt -> P-
+  const bmsBlock = `
+    <rect x="${bmsX}" y="${bmsY}" width="${bmsW}" height="${bmsH}" rx="10" fill="#16233c" stroke="#f59e0b" stroke-width="2"/>
+    <text x="${bmsX + bmsW / 2}" y="${bmsY + 24}" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="900">${t('svgBmsIc')} (${S}S ${bmsRating}A)</text>
+    <text x="${bmsX + bmsW / 2}" y="${bmsY + 43}" text-anchor="middle" fill="#cbd5e1" font-size="10.5">OV 4.25V · UV 2.80V</text>
+    <text x="${bmsX + bmsW / 2}" y="${bmsY + 60}" text-anchor="middle" fill="#6ee7b7" font-size="10.5">Balance B1..B${Math.max(1, S - 1)}</text>
+    <rect x="${bmsX + 14}" y="${bmsY + 74}" width="${bmsW - 28}" height="24" rx="6" fill="#0c1526" stroke="#fb7185" stroke-width="1.2"/>
+    <text x="${bmsX + bmsW / 2}" y="${bmsY + 90}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">${t('svgNtc')}</text>
+
+    <line x1="${bmsX - 46}" y1="${fetY - 12}" x2="${bmsX - 46}" y2="${bmsY + bmsH}" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="3,2"/>
+    <rect x="${bmsX - 78}" y="${fetY - 12}" width="64" height="28" rx="6" fill="#0d182b" stroke="#22d3ee" stroke-width="1.6"/>
+    <text x="${bmsX - 46}" y="${fetY + 6}" text-anchor="middle" fill="#a5f3fc" font-size="10" font-weight="800">${t('svgShunt')}</text>
+
+    <rect x="${bmsX}" y="${fetY - 12}" width="68" height="28" rx="6" fill="#1a1829" stroke="#a78bfa" stroke-width="1.6"/>
+    <text x="${bmsX + 34}" y="${fetY + 6}" text-anchor="middle" fill="#ddd6fe" font-size="10" font-weight="800">${t('svgDsg')}</text>
+
+    <rect x="${bmsX + 82}" y="${fetY - 12}" width="68" height="28" rx="6" fill="#1a1829" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="${bmsX + 116}" y="${fetY + 6}" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="800">${t('svgChg')}</text>
+
+    <line x1="${bmsX - 14}" y1="${fetY + 2}" x2="${bmsX}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>
+    <line x1="${bmsX + 68}" y1="${fetY + 2}" x2="${bmsX + 82}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>
+    <line x1="${bmsX + 150}" y1="${fetY + 2}" x2="${bmsX + bmsW + 24}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.6"/>
+    <circle cx="${bmsX + bmsW + 24}" cy="${fetY + 2}" r="4.5" fill="#60a5fa"/>
+    <text x="${bmsX + bmsW + 10}" y="${fetY - 8}" fill="#93c5fd" font-size="11.5" font-weight="800">P-</text>
+  `;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${S}S${P}P BMS Schematic">
+    <rect width="${svgW}" height="${svgH}" rx="12" fill="#080d17"/>
+    <text x="18" y="26" fill="#e6edf7" font-size="13.5" font-weight="800">${S}S${P}P (${S * P} ${t('kCells')}, ${vNom.toFixed(1)}V Nom / ${vMax.toFixed(1)}V Max) — ${t('svgPackTitle')}</text>
+    ${tapsSvg}
+    ${cellsSvg}
+    ${bmsBlock}
+  </svg>`;
+}
+
+function updateBms() {
+  const S = Math.round(clamp(document.getElementById('bmsS').value, 1, 10, 5));
+  const P = Math.round(clamp(document.getElementById('bmsP').value, 1, 4, 2));
+  const cap = clamp(document.getElementById('bmsCap').value, 500, 6000, 2500);
+  const cdr = clamp(document.getElementById('bmsCdr').value, 2, 50, 20);
+  const ir = clamp(document.getElementById('bmsIr').value, 5, 120, 18);
+  const loadA = clamp(document.getElementById('bmsLoad').value, 1, 150, 30);
+
+  const vNom = 3.6 * S;
+  const vMax = 4.2 * S;
+  const vMin = 3.0 * S;
+  const ah = (P * cap) / 1000;
+  const wh = vNom * ah;
+  const iMax = P * cdr;
+  const pPeak = vNom * iMax;
+  const bmsRating = recommendBmsRating(iMax);
+  const awg = recommendAwg(iMax);
+  const rPack = (S / P) * ir; // mOhm
+  const vSag = (loadA * rPack) / 1000;
+  const vLoaded = Math.max(0, vNom - vSag);
+  const pHeat = (loadA * loadA * rPack) / 1000;
+
+  document.getElementById('bmsKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-k">${t('kNominal')}</div><div class="kpi-v cyan">${vNom.toFixed(1)}V</div><div class="kpi-s">${vMax.toFixed(1)}V / ${vMin.toFixed(1)}V (${S}S${P}P · ${S * P} ${t('kCells')})</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kEnergy')}</div><div class="kpi-v mint">${ah.toFixed(2)} Ah</div><div class="kpi-s">${wh.toFixed(1)} Wh</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kCdr')}</div><div class="kpi-v amber">${iMax.toFixed(0)} A</div><div class="kpi-s">${pPeak.toFixed(0)} W</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kBmsRec')}</div><div class="kpi-v">${S}S ${bmsRating}A</div><div class="kpi-s">${awg} ${t('kAwg')}</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kSag')} (${loadA}A)</div><div class="kpi-v ${vSag > vNom * 0.14 ? 'rose' : 'cyan'}">-${vSag.toFixed(2)} V</div><div class="kpi-s">${t('kLoaded')}: ${vLoaded.toFixed(2)}V · R=${rPack.toFixed(1)}mΩ</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kPackHeat')}</div><div class="kpi-v ${pHeat > 45 ? 'rose' : 'amber'}">${pHeat.toFixed(1)} W</div><div class="kpi-s">I²·R_pack (${(pHeat / (S * P)).toFixed(2)} W/cell)</div></div>
+  `;
+
+  currentSvgMarkup = buildBmsSvg(S, P, vNom, vMax, bmsRating);
+  document.getElementById('bmsSvgWrap').innerHTML = currentSvgMarkup;
+}
+
+function updateMotor() {
+  const V = clamp(document.getElementById('motV').value, 3, 100, 18);
+  const kv = clamp(document.getElementById('motKv').value, 50, 5000, 1050);
+  const G = clamp(document.getElementById('motGear').value, 1, 200, 36);
+  const I = clamp(document.getElementById('motI').value, 1, 120, 25);
+  const effPct = clamp(document.getElementById('motEff').value, 50, 96, 85);
+  document.getElementById('motEffVal').textContent = effPct + '%';
+
+  const eff = effPct / 100;
+  const pIn = V * I;
+  const pOut = pIn * eff;
+  const pHeat = pIn - pOut;
+  const rpmNoLoad = V * kv;
+  const rpmMotorLoad = rpmNoLoad * eff;
+  const rpmChuck = rpmMotorLoad / G;
+  const omega = (2 * Math.PI * rpmChuck) / 60;
+  const torqueNm = omega > 0 ? (pOut / omega) : 0;
+  const torqueKgCm = torqueNm * 10.1972;
+
+  // Brushed comparison at 68% typical brushed efficiency
+  const effBrush = 0.68;
+  const pOutBrush = pIn * effBrush;
+  const pHeatBrush = pIn - pOutBrush;
+  const heatSavedPct = pHeatBrush > 0 ? Math.max(0, ((pHeatBrush - pHeat) / pHeatBrush) * 100) : 0;
+
+  document.getElementById('motorKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-k">${t('kChuckRpm')}</div><div class="kpi-v cyan">${Math.round(rpmChuck).toLocaleString()} RPM</div><div class="kpi-s">${t('kNoLoad')}: ${Math.round(rpmNoLoad).toLocaleString()} RPM</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kTorqueNm')}</div><div class="kpi-v amber">${torqueNm.toFixed(2)} N·m</div><div class="kpi-s">G = ${G}:1</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kTorqueKg')}</div><div class="kpi-v">${torqueKgCm.toFixed(1)} kgf·cm</div><div class="kpi-s">1 N·m = 10.20 kgf·cm</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kOutPower')}</div><div class="kpi-v mint">${pOut.toFixed(1)} W</div><div class="kpi-s">${t('kElecIn')}: ${pIn.toFixed(0)} W</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kMotHeat')}</div><div class="kpi-v ${pHeat > 100 ? 'rose' : 'amber'}">${pHeat.toFixed(1)} W</div><div class="kpi-s">${(100 - effPct).toFixed(0)}% loss</div></div>
+  `;
+
+  document.getElementById('motorCompare').innerHTML = `
+    <div class="bar-row">
+      <div class="bar-head"><span>${t('cmpBldc')}</span><b>${pOut.toFixed(0)} W out · ${pHeat.toFixed(0)} W heat (${effPct}%)</b></div>
+      <div class="bar-bg"><div class="bar-fill fill-cyan" style="width:${effPct}%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-head"><span>${t('cmpBrushed')}</span><b>${pOutBrush.toFixed(0)} W out · ${pHeatBrush.toFixed(0)} W heat (68%)</b></div>
+      <div class="bar-bg"><div class="bar-fill fill-amber" style="width:68%"></div></div>
+    </div>
+    <div style="font-size:12px;color:#a5f3fc;font-weight:700">${t('cmpTorqueGain')} ${heatSavedPct.toFixed(0)}% ${t('cmpLessHeat')}</div>
+  `;
+}
+
+function updateMosfet() {
+  const V = clamp(document.getElementById('fetV').value, 3, 150, 20);
+  const I = clamp(document.getElementById('fetI').value, 1, 150, 30);
+  const D = clamp(document.getElementById('fetDuty').value, 1, 100, 80) / 100;
+  const rdsOhm = clamp(document.getElementById('fetRds').value, 0.5, 200, 1.7) / 1000;
+  const trfSec = clamp(document.getElementById('fetTrf').value, 10, 5000, 95) * 1e-9;
+  const fswHz = clamp(document.getElementById('fetFsw').value, 1, 250, 20) * 1000;
+  const rth = clamp(document.getElementById('fetRth').value, 2, 120, 40);
+  const tAmb = clamp(document.getElementById('fetTamb').value, -10, 85, 25);
+
+  const pCond100 = I * I * rdsOhm;
+  const pCond = D * pCond100;
+  const pSw = 0.5 * V * I * trfSec * fswHz;
+  const pTot = pCond + pSw;
+  const tj = tAmb + pTot * rth;
+  const condShare = pTot > 0 ? (pCond / pTot) * 100 : 0;
+  const swShare = pTot > 0 ? (pSw / pTot) * 100 : 0;
+
+  let tCls = 'therm-ok', tMsg = t('thermOk'), tjColor = 'mint';
+  if (tj >= 125) { tCls = 'therm-crit'; tMsg = t('thermCrit'); tjColor = 'rose'; }
+  else if (tj >= 85) { tCls = 'therm-warn'; tMsg = t('thermWarn'); tjColor = 'amber'; }
+
+  document.getElementById('fetKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-k">${t('kPcond')}</div><div class="kpi-v cyan">${pCond.toFixed(2)} W</div><div class="kpi-s">${t('k100On')}: ${pCond100.toFixed(2)} W</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kPsw')}</div><div class="kpi-v amber">${pSw.toFixed(2)} W</div><div class="kpi-s">${(fswHz / 1000).toFixed(0)} kHz · ${(trfSec * 1e9).toFixed(0)} ns</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kPtot')}</div><div class="kpi-v">${pTot.toFixed(2)} W</div><div class="kpi-s">P_cond + P_sw</div></div>
+    <div class="kpi"><div class="kpi-k">${t('kTj')}</div><div class="kpi-v ${tjColor}">${tj.toFixed(1)} °C</div><div class="kpi-s">${tAmb}°C + ${(pTot * rth).toFixed(1)}°C rise</div></div>
+  `;
+
+  const banner = document.getElementById('fetBanner');
+  banner.className = 'therm-banner ' + tCls;
+  banner.textContent = tMsg;
+
+  document.getElementById('fetSplit').innerHTML = `
+    <div class="bar-row">
+      <div class="bar-head"><span>${t('splitCond')} (I²·R_DS(on))</span><b>${condShare.toFixed(1)}% (${pCond.toFixed(2)} W)</b></div>
+      <div class="bar-bg"><div class="bar-fill fill-cyan" style="width:${condShare.toFixed(1)}%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-head"><span>${t('splitSw')} (0.5·V·I·t·f)</span><b>${swShare.toFixed(1)}% (${pSw.toFixed(2)} W)</b></div>
+      <div class="bar-bg"><div class="bar-fill ${swShare > 55 ? 'fill-rose' : 'fill-amber'}" style="width:${swShare.toFixed(1)}%"></div></div>
+    </div>
+  `;
+}
+
+function applyLang(nextLang, pushUrl) {
+  lang = nextLang === 'ko' ? 'ko' : 'en';
+  document.documentElement.lang = lang;
+  document.title = t('docTitle');
+  document.getElementById('btnLangEn').classList.toggle('active', lang === 'en');
+  document.getElementById('btnLangKo').classList.toggle('active', lang === 'ko');
+  document.getElementById('btnLangKo').textContent = lang === 'ko' ? '한국어' : 'KO';
+
+  const ids = [
+    'brandTitle','navBms','navMotor','navMosfet','navRes',
+    'heroH1','heroSub','heroPill1','heroPill2','heroPill3',
+    'funnelLabel','funnelVid1','funnelVid2','funnelChan','funnelGh',
+    't1Title','t1Sub','preset12Cell','lblBmsS','lblBmsP','lblBmsCap','lblBmsCdr','lblBmsIr','lblBmsLoad','bmsSvgCaption','btnDlSvgTop',
+    't2Title','t2Sub','presetLowGear','presetHighGear','presetHeavyGear','presetDirect','lblMotV','lblMotKv','lblMotGear','lblMotI','lblMotEff',
+    't3Title','t3Sub','presetSlowGate','lblFetV','lblFetI','lblFetDuty','lblFetRds','lblFetTrf','lblFetFsw','lblFetRth','lblFetTamb',
+    't4Title','t4Sub','r1Title','r1Desc','r2Title','r2Desc','r3Title','r3Desc','r4Title','r4Desc',
+    'btnCopyIno','btnDlIno','btnCopyNotes','btnDlNotes','btnDlSvgRes','btnCopySnippet',
+    'footLeft','footVid1','footVid2'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  });
+  document.getElementById('footVid1').href = t('footVid1Url');
+  document.getElementById('footVid2').href = t('footVid2Url');
+  document.getElementById('funnelVid1').href = t('footVid1Url');
+  document.getElementById('funnelVid2').href = t('footVid2Url');
+  document.getElementById('funnelChan').href = t('funnelChanUrl');
+
+  document.getElementById('codeIno').textContent = ARDUINO_INO;
+  document.getElementById('codeNotes').textContent = lang === 'ko' ? NOTES_KO : NOTES_EN;
+  document.getElementById('codeSnippet').textContent = lang === 'ko' ? SNIPPET_KO : SNIPPET_EN;
+
+  updateBms();
+  updateMotor();
+  updateMosfet();
+
+  if (pushUrl) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('lang', lang);
+    history.replaceState(null, '', u.toString());
+  }
+}
+
+// Event bindings
+['bmsS','bmsP','bmsCap','bmsCdr','bmsIr','bmsLoad'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateBms);
+});
+document.querySelectorAll('#bmsPresets button[data-bms]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const [s,p,c,cdr,ir,ld] = btn.getAttribute('data-bms').split(',');
+    document.getElementById('bmsS').value = s;
+    document.getElementById('bmsP').value = p;
+    document.getElementById('bmsCap').value = c;
+    document.getElementById('bmsCdr').value = cdr;
+    document.getElementById('bmsIr').value = ir;
+    document.getElementById('bmsLoad').value = ld;
+    document.querySelectorAll('#bmsPresets button').forEach(b => b.classList.toggle('active', b === btn));
+    updateBms();
+  });
+});
+
+['motV','motKv','motGear','motI','motEff'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateMotor);
+});
+document.querySelectorAll('#motorPresets button[data-motor]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const [v,kv,g,i,e] = btn.getAttribute('data-motor').split(',');
+    document.getElementById('motV').value = v;
+    document.getElementById('motKv').value = kv;
+    document.getElementById('motGear').value = g;
+    document.getElementById('motI').value = i;
+    document.getElementById('motEff').value = e;
+    document.querySelectorAll('#motorPresets button').forEach(b => b.classList.toggle('active', b === btn));
+    updateMotor();
+  });
+});
+
+['fetV','fetI','fetDuty','fetRds','fetTrf','fetFsw','fetRth','fetTamb'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateMosfet);
+});
+document.querySelectorAll('#fetPresets button[data-fet]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const [v,i,d,r,trf,fsw,rth,ta] = btn.getAttribute('data-fet').split(',');
+    document.getElementById('fetV').value = v;
+    document.getElementById('fetI').value = i;
+    document.getElementById('fetDuty').value = d;
+    document.getElementById('fetRds').value = r;
+    document.getElementById('fetTrf').value = trf;
+    document.getElementById('fetFsw').value = fsw;
+    document.getElementById('fetRth').value = rth;
+    document.getElementById('fetTamb').value = ta;
+    document.querySelectorAll('#fetPresets button').forEach(b => b.classList.toggle('active', b === btn));
+    updateMosfet();
+  });
+});
+
+document.getElementById('btnLangEn').addEventListener('click', () => applyLang('en', true));
+document.getElementById('btnLangKo').addEventListener('click', () => applyLang('ko', true));
+
+document.getElementById('btnCopyIno').addEventListener('click', (e) => copyText(ARDUINO_INO, e.currentTarget));
+document.getElementById('btnDlIno').addEventListener('click', () => downloadBlob('drill_pwm_trigger.ino', ARDUINO_INO, 'text/plain;charset=utf-8'));
+
+document.getElementById('btnCopyNotes').addEventListener('click', (e) => copyText(lang === 'ko' ? NOTES_KO : NOTES_EN, e.currentTarget));
+document.getElementById('btnDlNotes').addEventListener('click', () => downloadBlob('12cell_charger_and_5s_bms_notes.md', lang === 'ko' ? NOTES_KO : NOTES_EN, 'text/markdown;charset=utf-8'));
+
+function dlSvg() {
+  const S = document.getElementById('bmsS').value || '5';
+  const P = document.getElementById('bmsP').value || '2';
+  downloadBlob(`battery_pack_${S}S${P}P_bms_wiring.svg`, currentSvgMarkup, 'image/svg+xml;charset=utf-8');
+}
+document.getElementById('btnDlSvgTop').addEventListener('click', dlSvg);
+document.getElementById('btnDlSvgRes').addEventListener('click', dlSvg);
+
+document.getElementById('btnCopySnippet').addEventListener('click', (e) => copyText(lang === 'ko' ? SNIPPET_KO : SNIPPET_EN, e.currentTarget));
+
+// Init from ?lang=
+const initLang = new URLSearchParams(window.location.search).get('lang');
+applyLang(initLang === 'ko' ? 'ko' : 'en', false);
+</script>
+</body>
+</html>
