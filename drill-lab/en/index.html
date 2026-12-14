@@ -592,29 +592,137 @@ function escXml(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function buildBmsSvg(S, P, vNom, vMax, bmsRating) {
-  const cellW = Math.min(72, Math.max(46, Math.floor(540 / Math.max(S, 3))));
-  const gap = 12, startX = 48, totalPackW = S * (cellW + gap) - gap;
-  const svgW = Math.max(760, startX + totalPackW + 250), svgH = 290, cellY = 58, cellH = 92;
-  const bmsX = startX + totalPackW + 46, bmsY = 48, bmsW = 166, bmsH = 114, bMinusX = startX - 20, fetY = 232;
-  let cellsSvg = '', tapsSvg = '';
-  tapsSvg += `<line x1="${startX}" y1="${cellY + cellH - 16}" x2="${bMinusX}" y2="${cellY + cellH - 16}" stroke="#60a5fa" stroke-width="2.2"/>`;
-  tapsSvg += `<line x1="${bMinusX}" y1="${cellY + cellH - 16}" x2="${bMinusX}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>`;
-  tapsSvg += `<line x1="${bMinusX}" y1="${fetY + 2}" x2="${bmsX - 78}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/>`;
-  tapsSvg += `<line x1="${bmsX + 26}" y1="${fetY - 18}" x2="${bmsX + 26}" y2="${bmsY + bmsH}" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="3,2"/>`;
-  tapsSvg += `<text x="${bMinusX - 18}" y="${fetY - 4}" fill="#93c5fd" font-size="11" font-weight="800">B-</text>`;
+  // First-principles alternating series stack:
+  // Odd cells  (S1, S3, S5.. | i%2===0): TOP = (+) red button cap, BOTTOM = (-) flat negative
+  // Even cells (S2, S4, S6.. | i%2===1): TOP = (-) flat negative,  BOTTOM = (+) red button cap
+  // => Every nickel busbar strictly bridges Cell_i(+) to Cell_{i+1}(-):
+  //    B- -> S1(-) ... S1(+) ==B1(top)== S2(-) ... S2(+) ==B2(bot)== S3(-) ... -> S_last(+) -> B+/P+
+  const cellW = Math.min(72, Math.max(48, Math.floor(540 / Math.max(S, 3))));
+  const gap = 16;
+  const startX = 56;
+  const totalPackW = S * (cellW + gap) - gap;
+  const topLanes = Math.ceil(Math.max(1, S - 1) / 2);
+  const botLanes = Math.floor(Math.max(0, S - 1) / 2);
+  const cellY = 58 + topLanes * 14;
+  const cellH = 104;
+  const topBusY = cellY + 12;
+  const botBusY = cellY + cellH - 12;
+  const botLaneBase = cellY + cellH + 30;
+  const fetY = botLaneBase + Math.max(1, botLanes) * 14 + 30;
+  const svgW = Math.max(860, startX + totalPackW + 315);
+  const svgH = fetY + 42;
+  const bmsX = startX + totalPackW + 58;
+  const bmsW = 172;
+  const bmsH = 128;
+  const bmsY = Math.max(cellY - 12, Math.round(cellY + (cellH - bmsH) / 2));
+  const bMinusX = startX - 24;
+
+  let wiresSvg = '';
+  let cellsSvg = '';
+
+  // 1) Main B- bus from S1(-) at bottom of S1 -> down -> Shunt -> DSG-FET -> CHG-FET -> P-
+  wiresSvg += `<path d="M ${startX + cellW / 2} ${cellY + cellH} L ${startX + cellW / 2} ${fetY} L ${bmsX - 82} ${fetY}" fill="none" stroke="#60a5fa" stroke-width="2.6" stroke-linejoin="round"/>`;
+  wiresSvg += `<circle cx="${startX + cellW / 2}" cy="${cellY + cellH}" r="3.5" fill="#60a5fa"/>`;
+  wiresSvg += `<text x="${startX + cellW / 2 + 8}" y="${fetY - 7}" fill="#93c5fd" font-size="11.5" font-weight="800">B- (0V)</text>`;
+  // BMS B- sense wire from B- node before shunt
+  wiresSvg += `<path d="M ${bmsX - 96} ${fetY} L ${bmsX - 96} ${bmsY + bmsH - 10} L ${bmsX} ${bmsY + bmsH - 10}" fill="none" stroke="#60a5fa" stroke-width="1.3" stroke-dasharray="3,2"/>`;
+  wiresSvg += `<circle cx="${bmsX - 96}" cy="${fetY}" r="2.6" fill="#60a5fa"/>`;
+
+  // 2) Draw S cells with true alternating (+) / (-) physical orientation + series busbars + zero-crossing B1..Bn taps
+  let topIdx = 0;
+  let botIdx = 0;
   for (let i = 0; i < S; i++) {
     const x = startX + i * (cellW + gap);
-    cellsSvg += `<rect x="${x}" y="${cellY}" width="${cellW}" height="${cellH}" rx="8" fill="#132542" stroke="#22d3ee" stroke-width="1.8"/><rect x="${x + cellW / 2 - 9}" y="${cellY - 7}" width="18" height="7" rx="2" fill="#cbd5e1"/><text x="${x + cellW / 2}" y="${cellY + 26}" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="800">S${i + 1}</text><text x="${x + cellW / 2}" y="${cellY + 46}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">${P}P</text><text x="${x + cellW / 2}" y="${cellY + 66}" text-anchor="middle" fill="#8fa4c2" font-size="10">3.6V</text><text x="${x + cellW / 2}" y="${cellY + 82}" text-anchor="middle" fill="#fbbf24" font-size="9.5">+</text>`;
+    const cx = x + cellW / 2;
+    const posTop = (i % 2 === 0); // S1, S3, S5: (+) top, (-) bottom; S2, S4, S6: (-) top, (+) bottom
+    const capY = posTop ? (cellY - 7) : (cellY + cellH);
+    const posLabelY = posTop ? (cellY + 17) : (cellY + cellH - 8);
+    const negLabelY = posTop ? (cellY + cellH - 8) : (cellY + 17);
+
+    // Cell body + positive button cap (red accent on positive terminal!)
+    cellsSvg += `<rect x="${x}" y="${cellY}" width="${cellW}" height="${cellH}" rx="8" fill="#132542" stroke="#22d3ee" stroke-width="1.8"/>`;
+    cellsSvg += `<rect x="${cx - 10}" y="${capY}" width="20" height="7" rx="2" fill="#fb7185"/>`;
+    // Polarity markers (+ red at cap end, - blue at flat end)
+    cellsSvg += `<text x="${cx}" y="${posLabelY}" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="900">+</text>`;
+    cellsSvg += `<text x="${cx}" y="${negLabelY}" text-anchor="middle" fill="#93c5fd" font-size="14" font-weight="900">−</text>`;
+    // Cell ID & specs in center
+    cellsSvg += `<text x="${cx}" y="${cellY + 46}" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="800">S${i + 1}</text>`;
+    cellsSvg += `<text x="${cx}" y="${cellY + 62}" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">${P}P · 3.6V</text>`;
+
+    // Series nickel busbar linking Cell_i(+) to Cell_{i+1}(-)
     if (i < S - 1) {
-      const midX = x + cellW + gap / 2, busY = (i % 2 === 0) ? (cellY + 14) : (cellY + cellH - 14), tapY = 172 + (i % 3) * 11;
-      cellsSvg += `<line x1="${x + cellW}" y1="${busY}" x2="${x + cellW + gap}" y2="${busY}" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>`;
-      tapsSvg += `<circle cx="${midX}" cy="${busY}" r="3.2" fill="#34d399"/><line x1="${midX}" y1="${busY}" x2="${midX}" y2="${tapY}" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/><line x1="${midX}" y1="${tapY}" x2="${bmsX}" y2="${tapY}" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/><text x="${midX + 3}" y="${tapY - 2}" fill="#6ee7b7" font-size="9.5" font-weight="700">B${i + 1}</text>`;
+      const nextCx = startX + (i + 1) * (cellW + gap) + cellW / 2;
+      const midX = x + cellW + gap / 2;
+      if (posTop) {
+        // Cell_i(+) is TOP -> bridges across TOP to Cell_{i+1}(-)
+        const busY = cellY - 12;
+        const laneY = busY - 10 - topIdx * 13;
+        topIdx++;
+        cellsSvg += `<path d="M ${cx} ${cellY - 7} L ${cx} ${busY} L ${nextCx} ${busY} L ${nextCx} ${cellY}" fill="none" stroke="#f59e0b" stroke-width="3.6" stroke-linejoin="round"/>`;
+        // Dedicated TOP balance tap lane -> never crosses any cell body!
+        const bmsPinY = bmsY + 20 + i * Math.min(13, Math.floor((bmsH - 44) / Math.max(1, S - 1)));
+        const dropX = bmsX - 18 - (topIdx - 1) * 7;
+        wiresSvg += `<circle cx="${midX}" cy="${busY}" r="3.2" fill="#34d399"/>`;
+        wiresSvg += `<path d="M ${midX} ${busY} L ${midX} ${laneY} L ${dropX} ${laneY} L ${dropX} ${bmsPinY} L ${bmsX} ${bmsPinY}" fill="none" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/>`;
+        wiresSvg += `<text x="${midX + 4}" y="${laneY - 3}" fill="#6ee7b7" font-size="9.5" font-weight="800">B${i + 1} (${((i + 1) * 3.6).toFixed(1)}V)</text>`;
+      } else {
+        // Cell_i(+) is BOTTOM -> bridges across BOTTOM to Cell_{i+1}(-)
+        const busY = cellY + cellH + 12;
+        const laneY = botLaneBase + botIdx * 14;
+        botIdx++;
+        cellsSvg += `<path d="M ${cx} ${cellY + cellH + 7} L ${cx} ${busY} L ${nextCx} ${busY} L ${nextCx} ${cellY + cellH}" fill="none" stroke="#f59e0b" stroke-width="3.6" stroke-linejoin="round"/>`;
+        // Dedicated BOTTOM balance tap lane -> never crosses any cell body!
+        const bmsPinY = bmsY + 20 + i * Math.min(13, Math.floor((bmsH - 44) / Math.max(1, S - 1)));
+        const riseX = bmsX - 10 - botIdx * 7;
+        wiresSvg += `<circle cx="${midX}" cy="${busY}" r="3.2" fill="#34d399"/>`;
+        wiresSvg += `<path d="M ${midX} ${busY} L ${midX} ${laneY} L ${riseX} ${laneY} L ${riseX} ${bmsPinY} L ${bmsX} ${bmsPinY}" fill="none" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3,2"/>`;
+        wiresSvg += `<text x="${midX + 4}" y="${laneY + 11}" fill="#6ee7b7" font-size="9.5" font-weight="800">B${i + 1} (${((i + 1) * 3.6).toFixed(1)}V)</text>`;
+      }
     }
   }
-  const lastRight = startX + totalPackW;
-  tapsSvg += `<line x1="${lastRight}" y1="${cellY + 14}" x2="${bmsX + bmsW + 24}" y2="${cellY + 14}" stroke="#fb7185" stroke-width="2.6"/><line x1="${bmsX + 14}" y1="${cellY + 14}" x2="${bmsX + 14}" y2="${bmsY}" stroke="#fb7185" stroke-width="2"/><circle cx="${bmsX + bmsW + 24}" cy="${cellY + 14}" r="4.5" fill="#fb7185"/><text x="${bmsX + bmsW + 8}" y="${cellY + 4}" fill="#fda4af" font-size="11.5" font-weight="800">P+ (${vMax.toFixed(1)}V)</text>`;
-  const bmsBlock = `<rect x="${bmsX}" y="${bmsY}" width="${bmsW}" height="${bmsH}" rx="10" fill="#16233c" stroke="#f59e0b" stroke-width="2"/><text x="${bmsX + bmsW / 2}" y="${bmsY + 24}" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="900">${escXml(t('svgBmsIc'))} (${S}S ${bmsRating}A)</text><text x="${bmsX + bmsW / 2}" y="${bmsY + 43}" text-anchor="middle" fill="#cbd5e1" font-size="10.5">OV 4.25V · UV 2.80V</text><text x="${bmsX + bmsW / 2}" y="${bmsY + 60}" text-anchor="middle" fill="#6ee7b7" font-size="10.5">Balance B1..B${Math.max(1, S - 1)}</text><rect x="${bmsX + 14}" y="${bmsY + 74}" width="${bmsW - 28}" height="24" rx="6" fill="#0c1526" stroke="#fb7185" stroke-width="1.2"/><text x="${bmsX + bmsW / 2}" y="${bmsY + 90}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">${escXml(t('svgNtc'))}</text><line x1="${bmsX - 46}" y1="${fetY - 12}" x2="${bmsX - 46}" y2="${bmsY + bmsH}" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="3,2"/><rect x="${bmsX - 78}" y="${fetY - 12}" width="64" height="28" rx="6" fill="#0d182b" stroke="#22d3ee" stroke-width="1.6"/><text x="${bmsX - 46}" y="${fetY + 6}" text-anchor="middle" fill="#a5f3fc" font-size="10" font-weight="800">${escXml(t('svgShunt'))}</text><rect x="${bmsX}" y="${fetY - 12}" width="68" height="28" rx="6" fill="#1a1829" stroke="#a78bfa" stroke-width="1.6"/><text x="${bmsX + 34}" y="${fetY + 6}" text-anchor="middle" fill="#ddd6fe" font-size="10" font-weight="800">${escXml(t('svgDsg'))}</text><rect x="${bmsX + 82}" y="${fetY - 12}" width="68" height="28" rx="6" fill="#1a1829" stroke="#f59e0b" stroke-width="1.6"/><text x="${bmsX + 116}" y="${fetY + 6}" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="800">${escXml(t('svgChg'))}</text><line x1="${bmsX - 14}" y1="${fetY + 2}" x2="${bmsX}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/><line x1="${bmsX + 68}" y1="${fetY + 2}" x2="${bmsX + 82}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.2"/><line x1="${bmsX + 150}" y1="${fetY + 2}" x2="${bmsX + bmsW + 24}" y2="${fetY + 2}" stroke="#60a5fa" stroke-width="2.6"/><circle cx="${bmsX + bmsW + 24}" cy="${fetY + 2}" r="4.5" fill="#60a5fa"/><text x="${bmsX + bmsW + 10}" y="${fetY - 8}" fill="#93c5fd" font-size="11.5" font-weight="800">P-</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" font-family="system-ui,-apple-system,Segoe UI,Noto Sans KR,sans-serif" role="img" aria-label="${S}S${P}P BMS Schematic"><rect width="${svgW}" height="${svgH}" rx="12" fill="#080d17"/><text x="18" y="26" fill="#e6edf7" font-size="13.5" font-weight="800">${S}S${P}P (${S * P} ${escXml(t('kCells'))}, ${vNom.toFixed(1)}V Nom / ${vMax.toFixed(1)}V Max) — ${escXml(t('svgPackTitle'))}</text>${tapsSvg}${cellsSvg}${bmsBlock}</svg>`;
+
+  // 3) Main P+ / B+ output from LAST cell's true (+) terminal!
+  const lastIdx = S - 1;
+  const lastCx = startX + lastIdx * (cellW + gap) + cellW / 2;
+  const lastPosTop = (lastIdx % 2 === 0);
+  const pPlusOutX = bmsX + bmsW + 30;
+  const pPlusOutY = lastPosTop ? (cellY - 12) : (cellY + cellH + 12);
+  const pPlusStartY = lastPosTop ? (cellY - 7) : (cellY + cellH + 7);
+  wiresSvg += `<path d="M ${lastCx} ${pPlusStartY} L ${lastCx} ${pPlusOutY} L ${pPlusOutX} ${pPlusOutY}" fill="none" stroke="#fb7185" stroke-width="2.8" stroke-linejoin="round"/>`;
+  // B+ sense tap to BMS IC
+  wiresSvg += `<path d="M ${bmsX + 18} ${pPlusOutY} L ${bmsX + 18} ${lastPosTop ? bmsY : (bmsY + bmsH)}" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="3,2"/>`;
+  wiresSvg += `<circle cx="${bmsX + 18}" cy="${pPlusOutY}" r="3" fill="#fb7185"/>`;
+  wiresSvg += `<circle cx="${pPlusOutX}" cy="${pPlusOutY}" r="4.8" fill="#fb7185"/>`;
+  wiresSvg += `<text x="${pPlusOutX - 4}" y="${pPlusOutY - 10}" text-anchor="end" fill="#fda4af" font-size="11.5" font-weight="800">P+ (${vMax.toFixed(1)}V)</text>`;
+
+  // 4) BMS IC box + low-side Shunt -> DSG-FET -> CHG-FET -> P-
+  const bmsBlock = `<rect x="${bmsX}" y="${bmsY}" width="${bmsW}" height="${bmsH}" rx="10" fill="#16233c" stroke="#f59e0b" stroke-width="2"/>`
+    + `<text x="${bmsX + bmsW / 2}" y="${bmsY + 24}" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="900">${escXml(t('svgBmsIc'))} (${S}S ${bmsRating}A)</text>`
+    + `<text x="${bmsX + bmsW / 2}" y="${bmsY + 44}" text-anchor="middle" fill="#cbd5e1" font-size="10.5">OV 4.25V · UV 2.80V</text>`
+    + `<text x="${bmsX + bmsW / 2}" y="${bmsY + 62}" text-anchor="middle" fill="#6ee7b7" font-size="10.5">Balance B1..B${Math.max(1, S - 1)}</text>`
+    + `<text x="${bmsX + bmsW / 2}" y="${bmsY + 79}" text-anchor="middle" fill="#94a3b8" font-size="9.5">B- → Shunt → DSG → CHG → P-</text>`
+    + `<rect x="${bmsX + 14}" y="${bmsY + 90}" width="${bmsW - 28}" height="24" rx="6" fill="#0c1526" stroke="#fb7185" stroke-width="1.2"/>`
+    + `<text x="${bmsX + bmsW / 2}" y="${bmsY + 106}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">${escXml(t('svgNtc'))}</text>`
+    // Control lines from BMS IC down to Shunt, DSG-FET, CHG-FET
+    + `<line x1="${bmsX - 50}" y1="${fetY - 14}" x2="${bmsX - 50}" y2="${bmsY + bmsH - 22}" stroke="#22d3ee" stroke-width="1.3" stroke-dasharray="3,2"/>`
+    + `<line x1="${bmsX - 50}" y1="${bmsY + bmsH - 22}" x2="${bmsX}" y2="${bmsY + bmsH - 22}" stroke="#22d3ee" stroke-width="1.3" stroke-dasharray="3,2"/>`
+    + `<line x1="${bmsX + 34}" y1="${fetY - 14}" x2="${bmsX + 34}" y2="${bmsY + bmsH}" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="3,2"/>`
+    + `<line x1="${bmsX + 116}" y1="${fetY - 14}" x2="${bmsX + 116}" y2="${bmsY + bmsH}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,2"/>`
+    // Shunt / DSG / CHG blocks
+    + `<rect x="${bmsX - 82}" y="${fetY - 14}" width="64" height="28" rx="6" fill="#0d182b" stroke="#22d3ee" stroke-width="1.6"/>`
+    + `<text x="${bmsX - 50}" y="${fetY + 4}" text-anchor="middle" fill="#a5f3fc" font-size="10" font-weight="800">${escXml(t('svgShunt'))}</text>`
+    + `<rect x="${bmsX}" y="${fetY - 14}" width="68" height="28" rx="6" fill="#1a1829" stroke="#a78bfa" stroke-width="1.6"/>`
+    + `<text x="${bmsX + 34}" y="${fetY + 4}" text-anchor="middle" fill="#ddd6fe" font-size="10" font-weight="800">${escXml(t('svgDsg'))}</text>`
+    + `<rect x="${bmsX + 82}" y="${fetY - 14}" width="68" height="28" rx="6" fill="#1a1829" stroke="#f59e0b" stroke-width="1.6"/>`
+    + `<text x="${bmsX + 116}" y="${fetY + 4}" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="800">${escXml(t('svgChg'))}</text>`
+    // Heavy negative power path connections
+    + `<line x1="${bmsX - 18}" y1="${fetY}" x2="${bmsX}" y2="${fetY}" stroke="#60a5fa" stroke-width="2.6"/>`
+    + `<line x1="${bmsX + 68}" y1="${fetY}" x2="${bmsX + 82}" y2="${fetY}" stroke="#60a5fa" stroke-width="2.6"/>`
+    + `<line x1="${bmsX + 150}" y1="${fetY}" x2="${pPlusOutX}" y2="${fetY}" stroke="#60a5fa" stroke-width="2.8"/>`
+    + `<circle cx="${pPlusOutX}" cy="${fetY}" r="4.8" fill="#60a5fa"/>`
+    + `<text x="${pPlusOutX - 4}" y="${fetY - 10}" text-anchor="end" fill="#93c5fd" font-size="11.5" font-weight="800">P-</text>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" font-family="system-ui,-apple-system,Segoe UI,Noto Sans KR,sans-serif" role="img" aria-label="${S}S${P}P BMS Schematic"><rect width="${svgW}" height="${svgH}" rx="12" fill="#080d17"/><text x="18" y="25" fill="#e6edf7" font-size="13.5" font-weight="800">${S}S${P}P (${S * P} ${escXml(t('kCells'))}, ${vNom.toFixed(1)}V Nom / ${vMax.toFixed(1)}V Max) — ${escXml(t('svgPackTitle'))}</text>${wiresSvg}${cellsSvg}${bmsBlock}</svg>`;
 }
 function updateBms() {
   const S = Math.round(clamp(document.getElementById('bmsS').value, 1, 10, 5));
