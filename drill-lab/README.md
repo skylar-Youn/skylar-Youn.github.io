@@ -1,31 +1,24 @@
-# ⚡ Drill & Motor Engineering Lab (전동드릴 & 전동기 공학 랩)
+# ⚡ Drill & Motor Engineering Lab (10-Tool Suite)
 
-Free, open-source, zero-backend interactive calculators and firmware references built alongside our 3D hardware teardown videos.
+Free, open-source, zero-backend interactive electronics & power-drill calculators, live SVG schematics & waveforms, curated browser circuit simulators, and Arduino/ESP32 PWM firmware.
 
-- **🌐 Launch Interactive Web Lab (English)**: https://skylar-youn.github.io/drill-lab/?lang=en
-- **🌐 무료 공학 계산기 웹 앱 (한국어)**: https://skylar-youn.github.io/drill-lab/?lang=ko
-
----
-
-## ▶ Watch the 3D Hardware Teardown Videos
-
-### English Channel — [@dreamtspace210](https://www.youtube.com/@dreamtspace210)
-- **12-Cell Drill Charger 3D Circuit Breakdown**: https://youtu.be/JK9ivfYfvro
-- **Why an EMP Kills a Monitor With Zero Wires (3D Breakdown)**: https://youtu.be/pMLVpNE7Glo
-
-### 한국어 채널 — [@espace.channel2666](https://www.youtube.com/@espace.channel2666)
-- **12셀 전동드릴 충전기 3D 회로 완전 해부**: https://youtu.be/_ycwrhidsVc
-- **EMP가 선 없이 모니터를 파괴하는 3D 원리**: https://youtu.be/YZRvtV5CkrA
+- **🇺🇸 English Edition (US / Global)**: https://skylar-youn.github.io/drill-lab/#tool-resources
+- **🇰🇷 한국어 공개판 (Korea)**: https://skylar-youn.github.io/drill-lab/ko/#tool-resources
 
 ---
 
-## 📦 Included Free Open-Source Tools & Files
+## 🧭 All 10 Included Free Tools
 
-| File | Description |
-|---|---|
-| [`index.html`](./index.html) | Standalone bilingual web app: **18650 Battery Pack & BMS Designer** (dynamic SVG balance-tap schematic), **Brushed vs BLDC Motor Torque & Planetary Gear Calculator**, and **MOSFET Switching/Conduction Thermal Loss Calculator**. |
-| [`drill_pwm_trigger.ino`](./drill_pwm_trigger.ino) | Clean 20 kHz Timer1 MOSFET PWM drill speed controller for Arduino/ESP32 with ADC trigger deadzone, soft-start ramp, and shunt over-current cutoff (OCP). |
-| [`12cell_charger_and_5s_bms_notes.md`](./12cell_charger_and_5s_bms_notes.md) | Bilingual (EN + KO) 12-Cell Charger & 5S BMS wiring sequence + 18650 thermal runaway prevention checklist. |
+1. **18650 Power Drill Battery Pack & BMS Designer** — `S × P` voltage sag, BMS current rating, AWG copper wire sizing & live downloadable SVG balance-tap schematic
+2. **Electric Motor (Brushed vs BLDC) Torque · RPM · Gear Ratio** — Planetary gear ratio, chuck RPM, shaft torque (`N·m` & `kgf·cm`), and efficiency comparison
+3. **MOSFET Switching & Conduction Loss Calculator** — `P_cond`, `P_sw`, junction temp `T_j` thermal safety diagnostic
+4. **Nickel Strip (Spot Weld) & Copper AWG Thermal Calculator** — Pure Nickel 99.6% vs Ni-Plated Steel resistance, `V_drop`, `I²R` heat, safe amps
+5. **18650 Cell Imbalance (`ΔV`) & Thermal Runaway Diagnostic** — 5S cell voltages, BMS UV/OV lockout, passive balance hours (`@50mA`), runaway risk
+6. **Buck / Boost DC-DC Converter Calculator** — Duty `D (%)`, `L_min (µH)`, ripple `ΔI_L`, peak switch current & live SVG triangle inductor waveform
+7. **RLC Resonance & RC Low-Pass Filter + Live Bode Plot** — `f_0`, `Q`-factor, `Z_0`, RC `-3dB` cutoff `f_c` & live SVG frequency response curve
+8. **Tesla Coil & High-Voltage Resonance Matcher** — Wheeler solenoid inductance + Medhurst self-capacitance, primary/secondary `f_0`, tap mismatch `%`
+9. **Antenna Wavelength, VSWR & Return Loss Calculator** — `λ`, `λ/2` dipole, `λ/4` monopole, `|Γ|`, return loss (dB) & reflected power `%`
+10. **Free Circuit Simulators & Open-Source Code Hub** — Falstad CircuitJS, Picuino, DigiKey Calculators, SimcirJS, OpenCircuits, Bhilaee + [`drill_pwm_trigger.ino`](./drill_pwm_trigger.ino) & [`12cell_charger_and_5s_bms_notes.md`](./12cell_charger_and_5s_bms_notes.md)
 
 ## License
-MIT License — 100% free & open access for everyone (no login, no paywall). Always verify cell ratings and wear eye protection when working with high-drain Li-ion packs.
+MIT License — 100% free & open access (no login, no paywall).
