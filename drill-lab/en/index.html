@@ -693,7 +693,7 @@ function buildBmsSvg(S, P, vNom, vMax, bmsRating) {
   wiresSvg += `<path d="M ${bmsX + 18} ${pPlusOutY} L ${bmsX + 18} ${lastPosTop ? bmsY : (bmsY + bmsH)}" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="3,2"/>`;
   wiresSvg += `<circle cx="${bmsX + 18}" cy="${pPlusOutY}" r="3" fill="#fb7185"/>`;
   wiresSvg += `<circle cx="${pPlusOutX}" cy="${pPlusOutY}" r="4.8" fill="#fb7185"/>`;
-  wiresSvg += `<text x="${pPlusOutX - 4}" y="${pPlusOutY - 10}" text-anchor="end" fill="#fda4af" font-size="11.5" font-weight="800">P+ (${vMax.toFixed(1)}V)</text>`;
+  wiresSvg += `<text x="${pPlusOutX + 4}" y="${lastPosTop ? (pPlusOutY - 10) : (pPlusOutY + 16)}" text-anchor="end" fill="#fda4af" font-size="11.5" font-weight="800">P+ (${vMax.toFixed(1)}V)</text>`;
 
   // 4) BMS IC box + low-side Shunt -> DSG-FET -> CHG-FET -> P-
   const bmsBlock = `<rect x="${bmsX}" y="${bmsY}" width="${bmsW}" height="${bmsH}" rx="10" fill="#16233c" stroke="#f59e0b" stroke-width="2"/>`
